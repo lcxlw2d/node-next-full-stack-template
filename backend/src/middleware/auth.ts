@@ -11,15 +11,16 @@ declare global {
   }
 }
 
-export const authMiddleware = async (req: Request, res: Response, next: NextFunction) => {
+export const authMiddleware = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const token = req.header('Authorization')?.replace('Bearer ', '');
 
     if (!token) {
-      return res.status(401).json({
+      res.status(401).json({
         success: false,
         message: 'Access denied. No token provided.',
       });
+      return;
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret') as { userId: string };
@@ -27,17 +28,19 @@ export const authMiddleware = async (req: Request, res: Response, next: NextFunc
     const user = await User.findById(decoded.userId).select('-password');
 
     if (!user) {
-      return res.status(401).json({
+      res.status(401).json({
         success: false,
         message: 'Token is not valid. User not found.',
       });
+      return;
     }
 
     if (!user.isActive) {
-      return res.status(401).json({
+      res.status(401).json({
         success: false,
         message: 'Account is deactivated.',
       });
+      return;
     }
 
     req.user = user;
@@ -51,12 +54,13 @@ export const authMiddleware = async (req: Request, res: Response, next: NextFunc
   }
 };
 
-export const adminMiddleware = (req: Request, res: Response, next: NextFunction) => {
+export const adminMiddleware = (req: Request, res: Response, next: NextFunction): void => {
   if (req.user?.role !== 'admin') {
-    return res.status(403).json({
+    res.status(403).json({
       success: false,
       message: 'Access denied. Admin role required.',
     });
+    return;
   }
   next();
 };

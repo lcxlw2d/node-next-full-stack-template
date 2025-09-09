@@ -4,7 +4,7 @@ import { User } from '../models/User';
 // @desc    Get all users
 // @route   GET /api/users
 // @access  Private/Admin
-export const getUsers = async (req: Request, res: Response) => {
+export const getUsers = async (req: Request, res: Response): Promise<void> => {
   try {
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
@@ -42,15 +42,16 @@ export const getUsers = async (req: Request, res: Response) => {
 // @desc    Get user by ID
 // @route   GET /api/users/:id
 // @access  Private/Admin
-export const getUser = async (req: Request, res: Response) => {
+export const getUser = async (req: Request, res: Response): Promise<void> => {
   try {
     const user = await User.findById(req.params.id).select('-password');
 
     if (!user) {
-      return res.status(404).json({
+      res.status(404).json({
         success: false,
         message: 'User not found',
       });
+      return;
     }
 
     res.json({
@@ -69,27 +70,29 @@ export const getUser = async (req: Request, res: Response) => {
 // @desc    Update user
 // @route   PUT /api/users/:id
 // @access  Private/Admin
-export const updateUser = async (req: Request, res: Response) => {
+export const updateUser = async (req: Request, res: Response): Promise<void> => {
   try {
     const { name, email, role, isActive } = req.body;
 
     const user = await User.findById(req.params.id);
 
     if (!user) {
-      return res.status(404).json({
+      res.status(404).json({
         success: false,
         message: 'User not found',
       });
+      return;
     }
 
     // Check if email is already taken by another user
     if (email && email !== user.email) {
       const existingUser = await User.findOne({ email, _id: { $ne: req.params.id } });
       if (existingUser) {
-        return res.status(400).json({
+        res.status(400).json({
           success: false,
           message: 'Email is already taken',
         });
+        return;
       }
     }
 
@@ -122,23 +125,25 @@ export const updateUser = async (req: Request, res: Response) => {
 // @desc    Delete user
 // @route   DELETE /api/users/:id
 // @access  Private/Admin
-export const deleteUser = async (req: Request, res: Response) => {
+export const deleteUser = async (req: Request, res: Response): Promise<void> => {
   try {
     const user = await User.findById(req.params.id);
 
     if (!user) {
-      return res.status(404).json({
+      res.status(404).json({
         success: false,
         message: 'User not found',
       });
+      return;
     }
 
     // Prevent admin from deleting themselves
-    if (user._id.toString() === req.user?._id?.toString()) {
-      return res.status(400).json({
+    if ((user._id as any).toString() === req.user?._id?.toString()) {
+      res.status(400).json({
         success: false,
         message: 'Cannot delete your own account',
       });
+      return;
     }
 
     await User.findByIdAndDelete(req.params.id);
@@ -159,7 +164,7 @@ export const deleteUser = async (req: Request, res: Response) => {
 // @desc    Update current user profile
 // @route   PUT /api/users/profile
 // @access  Private
-export const updateProfile = async (req: Request, res: Response) => {
+export const updateProfile = async (req: Request, res: Response): Promise<void> => {
   try {
     const { name, email } = req.body;
     const userId = req.user?._id;
@@ -168,10 +173,11 @@ export const updateProfile = async (req: Request, res: Response) => {
     if (email && email !== req.user?.email) {
       const existingUser = await User.findOne({ email, _id: { $ne: userId } });
       if (existingUser) {
-        return res.status(400).json({
+        res.status(400).json({
           success: false,
           message: 'Email is already taken',
         });
+        return;
       }
     }
 
